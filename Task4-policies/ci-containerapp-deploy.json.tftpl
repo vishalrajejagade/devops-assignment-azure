@@ -1,0 +1,17 @@
+{
+  "Name": "ci-containerapp-deploy",
+  "IsCustom": true,
+  "Description": "Deploy a new revision of one Container App. Assigned on that app and its environment only.",
+  "Actions": [
+    "Microsoft.App/containerApps/read",
+    "Microsoft.App/containerApps/write",
+    "Microsoft.App/containerApps/revisions/read",
+    "Microsoft.App/managedEnvironments/join/action"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/${subscription_id}/resourceGroups/${app_resource_group}"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "Name": "ci-acr-push",
+  "IsCustom": true,
+  "Description": "Push images to the app's container registry. Assigned on that one registry only.",
+  "Actions": [
+    "Microsoft.ContainerRegistry/registries/pull/read",
+    "Microsoft.ContainerRegistry/registries/push/write"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/${subscription_id}/resourceGroups/${app_resource_group}"
+  ]
+}

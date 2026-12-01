@@ -1,0 +1,14 @@
+{
+  "Name": "ci-artifacts-read",
+  "IsCustom": true,
+  "Description": "Read (list and download) blobs in the build-artifacts container. Assigned on that one container only.",
+  "Actions": [],
+  "NotActions": [],
+  "DataActions": [
+    "Microsoft.Storage/storageAccounts/blobServices/containers/blobs/read"
+  ],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/${subscription_id}/resourceGroups/${app_resource_group}"
+  ]
+}
