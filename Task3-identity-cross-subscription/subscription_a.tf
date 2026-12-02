@@ -147,7 +147,7 @@ locals {
 
   ci_roles = {
     for f in ["ci-acr-push", "ci-containerapp-deploy", "ci-artifacts-read"] :
-    f => jsondecode(templatefile("${path.module}/../policies/${f}.json.tftpl", local.ci_template_vars))
+    f => jsondecode(templatefile("${path.module}/../Task4-policies/${f}.json.tftpl", local.ci_template_vars))
   }
 
   # Each role is assigned only on the exact resource it is meant for.

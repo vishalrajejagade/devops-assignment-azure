@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """Offline validation for the DevOps assignment.
 
 Runs without network or AWS credentials. Checks:
@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOTS = ["bootstrap-state", "vm-fleet", "identity-cross-subscription", "bugfix/aws", "bugfix/azure"]
+ROOTS = ["Task2-bootstrap-state", "Task1+2-vm-fleet", "Task3-identity-cross-subscription", "Task5-bugfix/aws", "Task5-bugfix/azure"]
 failures, passes = [], []
 
 
@@ -172,13 +172,13 @@ def valid_role(doc):
 # ------------------------------------------------- 4. template render
 EXAMPLE = dict(subscription_id="00000000-0000-0000-0000-000000000000", app_resource_group="rg-app")
 ROLE_FILES = ["ci-acr-push", "ci-containerapp-deploy", "ci-artifacts-read"]
-sub_a = read("identity-cross-subscription/subscription_a.tf")
+sub_a = read("Task3-identity-cross-subscription/subscription_a.tf")
 ci_actions = []
 for name in ROLE_FILES:
-    tpl = read("policies/%s.json.tftpl" % name)
+    tpl = read("Task4-policies/%s.json.tftpl" % name)
     check(set(re.findall(r"\$\{(\w+)\}", tpl)) == set(EXAMPLE), "%s: template variables match" % name)
     rendered = json.loads(re.sub(r"\$\{(\w+)\}", lambda m: EXAMPLE[m.group(1)], tpl))
-    committed = json.loads(read("policies/%s.json" % name))
+    committed = json.loads(read("Task4-policies/%s.json" % name))
     check(rendered == committed, "%s: rendered template == committed JSON" % name)
     err = valid_role(committed)
     check(err is None, "%s: valid Azure custom role%s" % (name, "" if err is None else ": " + err))
@@ -192,7 +192,7 @@ check("subscription_id    = var.subscription_a_id" in sub_a and "app_resource_gr
 strip = lambda t: re.sub(r"#.*", "", t)
 
 # Task 1
-tfvars = json.loads(read("vm-fleet/terraform.tfvars.json"))
+tfvars = json.loads(read("Task1+2-vm-fleet/terraform.tfvars.json"))
 inst = tfvars["instances"]
 check(len(inst) == 5, "Task1: exactly 5 VMs")
 for field in ("vm_size", "os_disk_type", "os_disk_size_gb", "key_name", "ssh_public_key_path"):
@@ -216,9 +216,9 @@ check(tfvars["protected_instance"] in inst, "Task1: protected_instance is one of
 for k in ("environment", "owner"):
     check(bool(tfvars.get(k)), "Task1: %s tag value set" % k)
 
-mod = strip(read("modules/vm-fleet/main.tf"))
-mod_vars = read("modules/vm-fleet/variables.tf")
-mod_out = read("modules/vm-fleet/outputs.tf")
+mod = strip(read("Task1-modules/vm-fleet/main.tf"))
+mod_vars = read("Task1-modules/vm-fleet/variables.tf")
+mod_out = read("Task1-modules/vm-fleet/outputs.tf")
 check(mod.count('resource "azurerm_linux_virtual_machine"') == 2, "Task1: VMs created with for_each from the single map")
 check(len(re.findall(r'^variable "instances"', mod_vars, re.M)) == 1, "Task1: single 'instances' input variable")
 prot_vm = mod.split('resource "azurerm_linux_virtual_machine" "protected"')[1].split("\nresource ")[0]
@@ -233,10 +233,10 @@ check('output "instance_ids"' in mod_out and 'output "private_ips"' in mod_out, 
 check("db-primary" in read("NOTES.md"), "Task1: NOTES.md explains the protected VM")
 
 # Task 2
-backend = read("vm-fleet/backend.tf")
+backend = read("Task1+2-vm-fleet/backend.tf")
 check('backend "azurerm"' in backend, "Task2: azurerm remote backend configured")
 check("use_azuread_auth     = true" in backend, "Task2: backend uses Entra ID auth (no storage keys)")
-bvars = read("bootstrap-state/variables.tf")
+bvars = read("Task2-bootstrap-state/variables.tf")
 for key in ("resource_group_name", "storage_account_name", "container_name"):
     val = re.search(r'%s\s*=\s*"([^"]+)"' % key, backend).group(1)
     check('"%s"' % val in bvars, "Task2: backend %s matches bootstrap default" % key)
@@ -245,8 +245,8 @@ check(re.fullmatch(r"[a-z0-9]{3,24}", re.search(r'storage_account_name\s*=\s*"([
 check("lease" in backend.lower() and "lease" in read("NOTES.md"), "Task2: locking mechanism (blob lease) documented")
 
 # Task 3
-sub_b = read("identity-cross-subscription/subscription_b.tf")
-iv = read("identity-cross-subscription/variables.tf")
+sub_b = read("Task3-identity-cross-subscription/subscription_b.tf")
+iv = read("Task3-identity-cross-subscription/variables.tf")
 check('display_name     = "group1"' in sub_a and 'display_name     = "group2"' in sub_a, "Task3: group1 and group2 exist")
 check('["engine", "ci"]' in iv, "Task3: group1 members are engine and ci")
 check(re.search(r'default\s*=\s*\["[^"]+", "[^"]+"\]', iv.split('variable "console_users"')[1]) is not None, "Task3: group2 has two named users")
@@ -276,10 +276,10 @@ check('principal_id       = azuread_service_principal.programmatic["ci"].object_
 check(sub_a.count("scope = \"${local.app_rg_id}/providers/") == 4, "Task4: every ci assignment is on a single resource")
 
 # Task 5
-aws_fixed = strip(read("bugfix/aws/main.tf"))
+aws_fixed = strip(read("Task5-bugfix/aws/main.tf"))
 check("arn:aws:iam::000000000000:role/roleB" in aws_fixed and ":user/roleB" not in aws_fixed, "Task5 (AWS): principal fixed to role/roleB")
 check('Resource = "*"' not in aws_fixed and "${var.bucket_name}/*" in aws_fixed, "Task5 (AWS): S3 scoped to one bucket + objects")
-az_fixed = strip(read("bugfix/azure/main.tf"))
+az_fixed = strip(read("Task5-bugfix/azure/main.tf"))
 check("azuread_user" not in az_fixed and "azurerm_user_assigned_identity.role_b.principal_id" in az_fixed, "Task5 (Azure): principal is roleB's managed identity")
 check("/containers/" in az_fixed and 'scope                = "/subscriptions/' not in az_fixed, "Task5 (Azure): scope is one container")
 notes = read("NOTES.md")
@@ -306,3 +306,5 @@ for m in failures:
     print("FAIL  " + m)
 print("\n%d passed, %d failed" % (len(passes), len(failures)))
 sys.exit(1 if failures else 0)
+
+

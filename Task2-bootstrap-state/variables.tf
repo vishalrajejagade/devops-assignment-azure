@@ -19,7 +19,7 @@ variable "resource_group_name" {
 variable "storage_account_name" {
   description = "Globally unique storage account for state. Must match backend.tf."
   type        = string
-  default     = "stdevopstfstate01"
+  default     = "stvishaljtfstate01"
 }
 
 variable "container_name" {

@@ -29,7 +29,7 @@ resource "azurerm_subnet" "vms" {
 }
 
 module "vm_fleet" {
-  source = "../modules/vm-fleet"
+  source = "../Task1-modules/vm-fleet"
 
   resource_group_name = azurerm_resource_group.fleet.name
   location            = azurerm_resource_group.fleet.location
